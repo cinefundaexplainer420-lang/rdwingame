@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>RD Win - Cloud Engine</title>
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select:none; }
+  body { background: #0d0f17; color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; }
+  .app-container { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
+  .wallet-card { background: #1e2230; border: 1px solid #2a3142; border-radius: 20px; padding: 16px; text-align: center; }
+  .wallet-num { font-size: 26px; font-weight: 900; color: #fff; }
+  .btn-play { width: 100%; padding: 14px; background: #10b981; border: none; border-radius: 20px; color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; margin-top: 10px; }
+  .result-box { background: #181c28; border: 1px solid #232a3b; border-radius: 14px; padding: 14px; text-align: center; font-size: 16px; font-weight: bold; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <div style="font-size: 20px; font-weight: 900; color: #f59e0b; text-align: center;">RD WIN CLOUD LIVE</div>
+
+  <div class="wallet-card">
+    <div class="wallet-num">₹<span id="walletBal">500.00</span></div>
+    <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">Cloud Wallet Balance</div>
+  </div>
+
+  <button class="btn-play" onclick="placeCloudBet()">Place Bet (₹10 on Big)</button>
+
+  <div class="result-box" id="resultDisplay">Status: Waiting for action...</div>
+</div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyD3tDwuWxIOsreuGCvoKHbnGWiH_8OmDOs",
+    authDomain: "hello-gamer-253bc.firebaseapp.com",
+    databaseURL: "https://hello-gamer-253bc-default-rtdb.firebaseio.com",
+    projectId: "hello-gamer-253bc",
+    storageBucket: "hello-gamer-253bc.appspot.com",
+    messagingSenderId: "183610328957",
+    appId: "1:183610328957:web:c8f3966051aadc64f66e14",
+    measurementId: "G-J504KSDZQM"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  let userWallet = 500.00;
+
+  // Sync Wallet from Cloud
+  db.ref('game_state/balance').on('value', (snapshot) => {
+    let val = snapshot.val();
+    if(val !== null) {
+      userWallet = val;
+      document.getElementById('walletBal').innerText = userWallet.toFixed(2);
+    }
+  });
+
+  function placeCloudBet() {
+    if(userWallet < 10) {
+      alert("Insufficient balance!");
+      return;
+    }
+    userWallet -= 10;
+    db.ref('game_state/balance').set(userWallet);
+
+    // Push live bet log to admin panel
+    db.ref('live_bets').push({
+      user: "Amal",
+      target: "Big",
+      amount: 10,
+      time: new Date().toLocaleTimeString()
+    });
+
+    document.getElementById('resultDisplay').innerText = "Bet placed! Rolling outcome...";
+
+    // Fetch Admin Rigged Result from Cloud
+    setTimeout(() => {
+      db.ref('game_state/forced_num').once('value').then((snapshot) => {
+        let forcedNum = snapshot.val();
+        let winningNum = (forcedNum !== null && forcedNum !== undefined && forcedNum !== "") ? parseInt(forcedNum) : Math.floor(Math.random() * 10);
+        
+        let isWin = winningNum >= 5; // Bet on Big (5-9)
+        let msg = `Result: ${winningNum} (${winningNum >= 5 ? 'Big' : 'Small'}) - `;
+        
+        if(isWin) {
+          userWallet += 19.6;
+          db.ref('game_state/balance').set(userWallet);
+          msg += "YOU WON! 🎉";
+        } else {
+          msg += "YOU LOST! 😢";
+        }
+        document.getElementById('resultDisplay').innerText = msg;
+      });
+    }, 1200);
+  }
+</script>
+</body>
+</html>
